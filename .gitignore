@@ -1,0 +1,42 @@
+#### VIM
+
+# VIM swap files
+*.swp
+# VIM backup files
+*~
+
+#### Compiled Python
+*.pyc
+
+#### Java class files
+*.class
+
+#### Object files
+*.o
+*.lo
+
+#### Static libraries
+*.a
+*.la
+*.lai
+*.lib
+
+#### Dynamic libraries
+*.so
+*.so.*
+*.dylib
+*.dll
+
+#### Executables
+*.exe
+*.out
+*.app
+
+#### CMake
+CMakeCache.txt
+CMakeFiles
+Makefile
+cmake_install.cmake
+install_manifest.txt
+
+
