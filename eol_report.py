@@ -24,7 +24,7 @@ def main():
 
 class EolStats(object):
     def __init__(self):
-        stdout.write("%6s %6s %6s   %s\n" % ("LF", "CRLF", "CR", "File"))
+        stdout.write("%6s %6s %6s  %6s  %s\n" % ("LF", "CRLF", "CR", "Type", "File"))
 
     def process(self, rootpath):
         if os.path.isdir(rootpath):
@@ -46,6 +46,7 @@ def scan_eols_stream(f, name):
     cr_count = 0
     lf_count = 0
     crlf_count = 0
+    nul_count = 0
     byte_count = 0
 
     STATE_OTHER = 0
@@ -60,6 +61,8 @@ def scan_eols_stream(f, name):
     b = f.read(1)
     while b != "":
         byte_count += 1
+        if b == '\0':
+            nul_count += 1
 
         if state == STATE_OTHER:
             if b == CR_CHAR:
@@ -105,7 +108,14 @@ def scan_eols_stream(f, name):
 
         b = f.read(1)
 
-    stdout.write("%6d %6d %6d   %s\n" % (lf_count, crlf_count, cr_count, name))
+    # Guess whether it's a text file (only if no NUL characters).
+    if nul_count == 0:
+        filetype = "text"
+    else:
+        filetype = "binary"
+
+    stdout.write("%6d %6d %6d  %6s  %s\n" % (
+        lf_count, crlf_count, cr_count, filetype, name))
         
 
 ### Run the main program
