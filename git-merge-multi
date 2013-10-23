@@ -1,0 +1,122 @@
+#!/bin/sh
+#
+# Merge multiple Git branches into the current branch.
+# Intended to be used to create throwaway integration branches
+# to test integration of topics before doing a release candiate build.
+#
+# It includes the following features:
+#
+# * User can specify a file containing the branch names to merge
+#
+# * Merges the branches in the order they appear in the file
+#
+# * Uses automatic rerere index update, if merges succeed it will
+#   proceed automatically.
+#
+# Colin Bennett, 23 Oct 2013.
+
+# Function: exit_usage [REASON]
+exit_usage() {
+    if [ -n "$1" ]; then
+        # Print the provided reason for usage printing.
+        echo "$1"
+        echo
+    fi
+    echo "Usage: $0 --branches-from BRANCHES.txt"
+    echo
+    echo "Merge all branches listed in BRANCHES.txt file into"
+    echo "the current branch."
+    exit 1
+}
+
+# Function: die REASON
+die() {
+    echo "Error: $1" >&2
+    exit 1
+}
+
+require_clean_work_tree () {
+    # Update the index
+    git update-index -q --ignore-submodules --refresh
+    err=0
+
+    # Disallow unstaged changes in the working tree
+    if ! git diff-files --quiet --ignore-submodules --
+    then
+        echo >&2 "cannot $1: you have unstaged changes."
+        git diff-files --name-status -r --ignore-submodules -- >&2
+        err=1
+    fi
+
+    # Disallow uncommitted changes in the index
+    if ! git diff-index --cached --quiet HEAD --ignore-submodules --
+    then
+        echo >&2 "cannot $1: your index contains uncommitted changes."
+        git diff-index --cached --name-status -r --ignore-submodules HEAD -- >&2
+        err=1
+    fi
+
+    if [ $err = 1 ]
+    then
+        echo >&2 "Please commit or stash them."
+        exit 1
+    fi
+}
+
+
+#
+# Main program
+#
+
+# Need an argument.
+[ $# -gt 0 ] || exit_usage
+
+
+[ "$1" = "--branches-from" ] || exit_usage "need --branches-from"
+shift
+[ $# = 1 ] || exit_usage "need branch file name"
+BRANCHFILE="$1"
+shift
+
+# Require a clean work tree.
+require_clean_work_tree "multi merge"
+# Or, the following simple version:
+#if [ -n "$(git status -s)" ]; then
+#    die "need a clean work tree before multi merge"
+#fi
+
+nmerged=0
+nconflicts=0
+
+# Read and iterate over words from $BRANCHFILE.
+# -r is to avoid problems with backslashes in input.
+while read -r branch; do
+    nmerged=$(( $nmerged + 1 ))
+    echo
+    echo "==== #${nmerged} merge $branch ===="
+    git merge --no-ff -q --rerere-autoupdate "$branch"
+    if [ $? -eq 0 ]; then
+        echo "---- OK: no conflicts"
+    else
+        if [ $( git ls-files -u | wc -l ) = 0 ]; then
+            if git commit --no-edit; then
+                echo "---- OK: conflicts automatically resolved"
+                nconflicts=$(( $nconflicts + 1 ))
+            else
+                echo "---- FAIL: conflicts remain"
+                die "failed to commit merge"
+            fi
+        else
+            echo "---- FAIL: conflicts remain"
+            die "failed to merge"
+        fi
+    fi
+done < "$BRANCHFILE"
+
+echo
+echo ".... DONE: merged ${nmerged} branches,"
+echo "                  ${nconflicts} of which had conflicts"
+echo
+
+
+# vim: set et ts=4 sw=4 ft=sh:
