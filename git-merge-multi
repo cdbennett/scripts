@@ -111,6 +111,8 @@ while read -r branch; do
             die "failed to merge"
         fi
     fi
+
+    require_clean_work_tree "after #${nmerged} merge ${branch}"
 done < "$BRANCHFILE"
 
 echo
