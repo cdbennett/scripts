@@ -23,9 +23,12 @@ exit_usage() {
         echo
     fi
     echo "Usage: $0 --branches-from BRANCHES.txt"
+    echo "    OR $0 BRANCH1 [BRANCH2...]"
     echo
-    echo "Merge all branches listed in BRANCHES.txt file into"
-    echo "the current branch."
+    echo "Merge all branches listed in BRANCHES.txt or on the"
+    echo "command line as BRANCH1, BRANCH2, etc."
+    echo "into the current branch."
+    echo
     exit 1
 }
 
@@ -72,11 +75,17 @@ require_clean_work_tree () {
 [ $# -gt 0 ] || exit_usage
 
 
-[ "$1" = "--branches-from" ] || exit_usage "need --branches-from"
-shift
-[ $# = 1 ] || exit_usage "need branch file name"
-BRANCHFILE="$1"
-shift
+if [ "$1" = "--branches-from" ]; then
+    # The argument value specifies branch list file name.
+    shift
+    [ $# = 1 ] || exit_usage "need branch file name"
+    BRANCHFILE="$1"
+    shift
+    BRANCHES=$(cat "$BRANCHFILE")
+else
+    # Remaining arguments are branch names.
+    BRANCHES="$*"
+fi
 
 # Require a clean work tree.
 require_clean_work_tree "multi merge"
@@ -90,7 +99,7 @@ nconflicts=0
 
 # Read and iterate over words from $BRANCHFILE.
 # -r is to avoid problems with backslashes in input.
-while read -r branch; do
+for branch in $BRANCHES; do
     nmerged=$(( $nmerged + 1 ))
     echo
     echo "==== #${nmerged} merge $branch ===="
@@ -113,7 +122,7 @@ while read -r branch; do
     fi
 
     require_clean_work_tree "after #${nmerged} merge ${branch}"
-done < "$BRANCHFILE"
+done
 
 echo
 echo ".... DONE: merged ${nmerged} branches,"
