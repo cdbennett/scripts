@@ -16,6 +16,8 @@ def main():
 
     parser.add_argument("-f", "--force", help="overwrite existing files",
             action="store_true")
+    parser.add_argument("--relax", help="relaxed parsing, skip non-hex-byte-words",
+            action="store_true")
     parser.add_argument("input", nargs="+", help="specify input file")
     parser.add_argument("-o", "--output", help="specify output file")
 
@@ -38,21 +40,24 @@ def main():
                     + "specify --force to overwrite")
             sys.exit(1)  # Exit with error code
 
-        unhexify_file(infile, outfile)
+        unhexify_file(infile, outfile, relaxed=args.relax)
 
 # Convert infile from hex to outfile in raw binary.
-def unhexify_file(infile, outfile):
+def unhexify_file(infile, outfile, relaxed):
     with open(infile, "rb") as infile:
         with open(outfile, "wb") as outfile:
             for line in infile:
-                outfile.write(unhexify_str(line))
+                outfile.write(unhexify_str(line, relaxed=relaxed))
 
 # Return a 'str' object containing the raw bytes parsed from 's'.
-def unhexify_str(s):
+def unhexify_str(s, relaxed):
     # We're generous with the pattern so invalid hex values
     # such as containing letters after F or too many digits
     # will be caught and cause and error, not silently ignored.
-    tokenpat = r"([0-9A-Za-z]+)"
+    if relaxed:
+        tokenpat = r"\b(?:0x)([0-9A-Fa-f]{2})\b"
+    else:
+        tokenpat = r"(?:0x)([0-9A-Za-z]+)"
     return ''.join([ chr(unhexify_byte(hex_token.group(1)))
                      for hex_token in re.finditer(tokenpat, s) ])
 
