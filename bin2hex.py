@@ -62,12 +62,14 @@ def convert_bin_to_hex_in_dir(
 def convert_bin_to_hex_file(inpath, outpath, verbose):
     if verbose:
         sys.stderr.write("Converting " + inpath + " to " + outpath + "\n")
-    with open(outpath, "wb") as output:
+    with open(outpath, "w") as output:
         output.write(hexify_file(inpath))
+        # Ensure there is a final newline.
+        output.write("\n")
 
 
 def hexify_file(infile):
-    """Return a string of hex bytes for the binary file 'infile'."""
+    """Return ASCII hex dump string for the binary file 'infile'."""
     hexstr = ""
     bytes_on_line = 0
     with open(infile, "rb") as fin:
