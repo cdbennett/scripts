@@ -44,12 +44,12 @@ def main():
 
 # Convert infile from hex to outfile in raw binary.
 def unhexify_file(infile, outfile, relaxed):
-    with open(infile, "rb") as infile:
+    with open(infile, "r") as infile:
         with open(outfile, "wb") as outfile:
             for line in infile:
                 outfile.write(unhexify_str(line, relaxed=relaxed))
 
-# Return a 'str' object containing the raw bytes parsed from 's'.
+# Return a 'bytes' object containing the raw bytes parsed from 's'.
 def unhexify_str(s, relaxed):
     # We're generous with the pattern so invalid hex values
     # such as containing letters after F or too many digits
@@ -58,8 +58,16 @@ def unhexify_str(s, relaxed):
         tokenpat = r"\b(?:0x)?([0-9A-Fa-f]{2})\b"
     else:
         tokenpat = r"(?:0x)?([0-9A-Za-z]+)"
-    return ''.join([ chr(unhexify_byte(hex_token.group(1)))
-                     for hex_token in re.finditer(tokenpat, s) ])
+
+    # Convert the hex values in s matched by tokenpat into a sequence
+    # of bytes.
+    # In Python 2 we need to use bytearray since bytes([3,7])=='[3, 7]'
+    # but in Python 3 bytes([3,7])=b'\x03\x07'.
+    return bytes(bytearray(
+            [
+                unhexify_byte(hex_token.group(1))
+                    for hex_token in re.finditer(tokenpat, s)
+            ]))
 
 # Return the value of the byte in 's' as an int type.
 def unhexify_byte(s):
