@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# -*- coding: utf-8 -*-
 #
 # Produce a report on the line endings (EOL) a tree of files, CR/LF/CRLF.
 # Colin D Bennett, 2013-07-03.
@@ -6,7 +7,7 @@
 import argparse
 import os
 from sys import stdout
- 
+
 def main():
     parser = argparse.ArgumentParser(
             description="Produce a report on EOL types for file tree.")
@@ -53,15 +54,15 @@ def scan_eols_stream(f, name):
     STATE_CR = 1
     STATE_LF = 2
 
-    CR_CHAR = '\r'
-    LF_CHAR = '\n'
+    CR_CHAR = b'\r'
+    LF_CHAR = b'\n'
 
     state = STATE_OTHER
 
     b = f.read(1)
-    while b != "":
+    while b:
         byte_count += 1
-        if b == '\0':
+        if b == b'\0':
             nul_count += 1
 
         if state == STATE_OTHER:
@@ -116,7 +117,7 @@ def scan_eols_stream(f, name):
 
     stdout.write("%6d %6d %6d  %6s  %s\n" % (
         lf_count, crlf_count, cr_count, filetype, name))
-        
+
 
 ### Run the main program
 
