@@ -6,9 +6,29 @@
 #
 # Colin D Bennett, 11 July 2013.
 
+# ======================================================================
+# Utility functions
+# ======================================================================
+
 usage() {
     echo "Usage: $0 COMMITRANGE LOGFILE COMMAND [-n]" >&2
-    echo "  -n  Perform a dry run, only log what would have been done." >&2
+    echo "" >&2
+    echo "Execute the given command for each Git commit in a range." >&2
+    echo "" >&2
+    echo "Options and arguments:" >&2
+    echo "" >&2
+    echo "-n  Perform a dry run, only log what would have been done." >&2
+    echo "" >&2
+    echo "COMMITRANGE" >&2
+    echo "    A Git commit range, such as would be given" >&2
+    echo "    in a command like \`git log 6866480..f1ffffa\`." >&2
+    echo "" >&2
+    echo "LOGFILE" >&2
+    echo "    The path to a log file, to which information will be" >&2
+    echo "    appended about the exec_git process." >&2
+    echo "" >&2
+    echo "COMMAND" >&2
+    echo "    A shell command which will be passed to \`bash -c\`." >&2
     exit 1
 }
 
@@ -16,6 +36,39 @@ die() {
     echo "Error: $1" >&2
     exit 1
 }
+
+require_clean_work_tree () {
+    # Update the index
+    git update-index -q --ignore-submodules --refresh
+    err=0
+
+    # Disallow unstaged changes in the working tree
+    if ! git diff-files --quiet --ignore-submodules --
+    then
+        echo >&2 "cannot $1: you have unstaged changes."
+        git diff-files --name-status -r --ignore-submodules -- >&2
+        err=1
+    fi
+
+    # Disallow uncommitted changes in the index
+    if ! git diff-index --cached --quiet HEAD --ignore-submodules --
+    then
+        echo >&2 "cannot $1: your index contains uncommitted changes."
+        git diff-index --cached --name-status -r --ignore-submodules HEAD -- >&2
+        err=1
+    fi
+
+    if [ $err = 1 ]
+    then
+        echo >&2 "Please commit or stash them."
+        exit 1
+    fi
+}
+
+
+# ======================================================================
+# Main program
+# ======================================================================
 
 COMMITRANGE="$1"
 shift
@@ -38,6 +91,8 @@ done
 
 REVLIST=$(git rev-list $COMMITRANGE --)
 [ $? = 0 ] || die "rev-list failed"
+
+require_clean_work_tree "exec_git"
 
 echo >> "$LOGFILE"
 echo >> "$LOGFILE"
