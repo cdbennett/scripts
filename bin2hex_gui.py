@@ -34,7 +34,7 @@ def hexify_file(infile):
     bytes_on_line = 0
     with open(infile, "rb") as fin:
         b = fin.read(1)
-        while b != "":
+        while b:
             if hexstr != "":
                 if bytes_on_line == 16:
                     hexstr += "\n"      # Break line to keep fixed length
