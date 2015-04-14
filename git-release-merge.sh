@@ -109,7 +109,7 @@ for branch in ${BRANCHES[@]}; do
         -q \
         --rerere-autoupdate \
         -e \
-        -m "$( echo -e "Merge branch ${branch}\n\n" ; git log master..${branch} )" \
+        -m "$( echo -e "Merge ${branch}\n\n" ; git log ..${branch} )" \
         "$branch"
     if [ $? -eq 0 ]; then
         echo "---- OK: no conflicts"
