@@ -6,7 +6,7 @@
 
 import argparse
 import os
-from sys import stdout
+import sys
 
 def main():
     parser = argparse.ArgumentParser(
@@ -25,10 +25,12 @@ def main():
 
 class EolStats(object):
     def __init__(self):
-        stdout.write("%6s %6s %6s  %6s  %s\n" % ("LF", "CRLF", "CR", "Type", "File"))
+        sys.stdout.write("%6s %6s %6s  %6s  %s\n" % ("LF", "CRLF", "CR", "Type", "File"))
 
     def process(self, rootpath):
-        if os.path.isdir(rootpath):
+        if rootpath == "-":
+            scan_eols_stream(sys.stdin, "<stdin>")
+        elif os.path.isdir(rootpath):
             # It's a directory, process the files in it recursively.
             for dirpath, dirnames, files in os.walk(rootpath):
                 for filename in files:
@@ -115,7 +117,7 @@ def scan_eols_stream(f, name):
     else:
         filetype = "binary"
 
-    stdout.write("%6d %6d %6d  %6s  %s\n" % (
+    sys.stdout.write("%6d %6d %6d  %6s  %s\n" % (
         lf_count, crlf_count, cr_count, filetype, name))
 
 
