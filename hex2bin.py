@@ -57,7 +57,7 @@ def unhexify_str(s, relaxed):
     if relaxed:
         tokenpat = r"\b(?:0x)?([0-9A-Fa-f]{2})\b"
     else:
-        tokenpat = r"(?:0x)?([0-9A-Za-z]+)"
+        tokenpat = r"(?:0x)?([0-9A-Za-z]{2})"
 
     # Convert the hex values in s matched by tokenpat into a sequence
     # of bytes.
