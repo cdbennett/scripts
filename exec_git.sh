@@ -70,17 +70,21 @@ require_clean_work_tree () {
 # Main program
 # ======================================================================
 
-COMMITRANGE="$1"
-shift
-LOGFILE="$1"
-shift
-COMMAND="$1"
-shift
-
 DRY_RUN="n"
+COMMITRANGE=""
+LOGFILE=""
+COMMAND=""
+
 while [ $# -ge 1 ]; do
     case "$1" in
         -n) DRY_RUN="y";;
+        -*) usage;;
+        *)
+            if [ -z "$COMMITRANGE" ]; then COMMITRANGE="$1";
+            elif [ -z "$LOGFILE" ]; then LOGFILE="$1";
+            elif [ -z "$COMMAND" ]; then COMMAND="$1";
+            else usage
+            fi
     esac
     shift
 done
@@ -89,7 +93,7 @@ done
 [ -n "$LOGFILE" ] || usage
 [ -n "$COMMAND" ] || usage
 
-REVLIST=$(git rev-list $COMMITRANGE --)
+REVLIST=$(git rev-list --reverse $COMMITRANGE --)
 [ $? = 0 ] || die "rev-list failed"
 
 require_clean_work_tree "exec_git"
@@ -108,8 +112,15 @@ for COMMIT in $REVLIST; do
 done
 echo "========================================================" >> "$LOGFILE"
 
+# Count the number of commits we have been given.
+count=0
+for COMMIT in $REVLIST; do count=$(( $count + 1 )); done
+
+# Loop and process the commits.
+number=1
 for COMMIT in $REVLIST; do
     echo >> "$LOGFILE"
+    echo "Commit #${number} of ${count}" >> "$LOGFILE"
     git log --oneline "${COMMIT}^..${COMMIT}" >> "$LOGFILE"
     if [ "$DRY_RUN" = "n" ]; then
         if git checkout "$COMMIT"; then
@@ -121,7 +132,11 @@ for COMMIT in $REVLIST; do
         else
             echo " * FAILED: Checkout failed" >> "$LOGFILE"
         fi
+    else
+        echo " * DRY-RUN: would checkout $COMMIT" >> "$LOGFILE"
+        echo " * DRY-RUN: would execute $COMMAND" >> "$LOGFILE"
     fi
+    number=$(( $number + 1 ))
 done
 
 
