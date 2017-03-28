@@ -45,16 +45,18 @@ def run_python(script, args):
     subprocess.call(["python", script] + args)
 
 
-def run_cmake(args):
-    source_dir = os.getcwd()
+def run_cmake(source_dir, args):
+    config_args = [x for x in args if x.startswith("-D")]
+    build_args = [x for x in args if not x.startswith("-D")]
+
     build_dir_name = os.getenv("BUILD_DIR_NAME", "build")
     build_dir = os.path.join(source_dir, build_dir_name)
     if not os.path.exists(build_dir):
         os.mkdir(build_dir)
     subprocess.check_call(
-            ["cmake", "-G", "Ninja", source_dir],
+            ["cmake", "-G", "Ninja", source_dir] + config_args,
             cwd=build_dir)
-    subprocess.check_call(["cmake", "--build", build_dir])
+    subprocess.check_call(["cmake", "--build", build_dir, "--"] + build_args)
 
 
 if __name__ == "__main__":
