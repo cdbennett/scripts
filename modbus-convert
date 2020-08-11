@@ -48,7 +48,7 @@ def main():
 
     parser.add_argument(
         'types', nargs='*',
-        help='types of arguments (uint16, int16, uint32, float32, int64)')
+        help='types of arguments (int16, uint16, int32, uint32, int64, uint64, float32)')
 
     args = parser.parse_args()
 
@@ -94,6 +94,14 @@ class Value(object):
 def interpret_register(registers, register_index, typename):
     if typename == "uint16":
         return Value(registers[register_index].address, registers[register_index].value, typename, 1)
+    elif typename == "int16":
+        packedbytes = struct.pack(">H", registers[register_index].value)
+        unpackedvalue = struct.unpack(">h", packedbytes)[0]
+        return Value(registers[register_index].address, unpackedvalue, typename, 1)
+    elif typename == "uint32":
+        packedbytes = struct.pack(">HH", registers[register_index].value, registers[register_index+1].value)
+        unpackedvalue = struct.unpack(">I", packedbytes)[0]
+        return Value(registers[register_index].address, unpackedvalue, typename, 2)
     elif typename == "int32":
         packedbytes = struct.pack(">HH", registers[register_index].value, registers[register_index+1].value)
         unpackedvalue = struct.unpack(">i", packedbytes)[0]
@@ -107,10 +115,28 @@ def interpret_register(registers, register_index, typename):
                 registers[register_index + 3].value)
         unpackedvalue = struct.unpack(">q", packedbytes)[0]
         return Value(registers[register_index].address, unpackedvalue, typename, 4)
+    elif typename == "uint64":
+        packedbytes = struct.pack(
+                ">HHHH",
+                registers[register_index].value,
+                registers[register_index + 1].value,
+                registers[register_index + 2].value,
+                registers[register_index + 3].value)
+        unpackedvalue = struct.unpack(">Q", packedbytes)[0]
+        return Value(registers[register_index].address, unpackedvalue, typename, 4)
     elif typename == "float32":
         packedbytes = struct.pack(">HH", registers[register_index].value, registers[register_index+1].value)
         unpackedvalue = struct.unpack(">f", packedbytes)[0]
         return Value(registers[register_index].address, unpackedvalue, typename, 2)
+    elif typename == "float64":
+        packedbytes = struct.pack(
+                ">HHHH",
+                registers[register_index].value,
+                registers[register_index + 1].value,
+                registers[register_index + 2].value,
+                registers[register_index + 3].value)
+        unpackedvalue = struct.unpack(">d", packedbytes)[0]
+        return Value(registers[register_index].address, unpackedvalue, typename, 4)
     else:
         raise Exception("unsupported type: " + typename)
 
