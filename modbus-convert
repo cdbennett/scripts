@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+#
+# Convert the output of the 'modbus-cli' program (command name is 'modbus')
+# to various data types. The command line arguments are the data types, in order.
+#
+# You can pipe the output of the 'modbus' command into this program.
+#
+# Example. First the raw 'modbus' output:
+#
+#     $ modbus read MYHOST %MW70 9
+#     %MW70       65302
+#     %MW71          18
+#     %MW72           0
+#     %MW73           1
+#     %MW74           0
+#     %MW75           0
+#     %MW76         712
+#     %MW77       65535
+#     %MW78           0
+#
+# Then piping the output to the modbus-convert program:
+#
+#     $ modbus read MYHOST %MW70 9 | ./modbus-convert uint16 int32 int32 float32
+#       %MW70  65302 : uint16
+#       %MW71  1179648 : int32
+#       %MW73  65536 : int32
+#       %MW75  1.0509738482436128e-42 : float32
+#       %MW77  65535 : uint16
+#       %MW78  0 : uint16
+
+import argparse
+import re
+import struct
+import sys
+
+"""
+Example output from modbus-cli:
+
+302000      16672
+302001          0
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description='modbus-cli data format converter',
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+
+    parser.add_argument(
+        'types', nargs='*',
+        help='types of arguments (uint16, int16, uint32, float32, int64)')
+
+    args = parser.parse_args()
+
+    registers = []
+    for line in sys.stdin:
+        registers.append(parse_register(line))
+
+    register_index = 0
+    type_index = 0
+    while register_index < len(registers):
+        if type_index < len(args.types):
+            typename = args.types[type_index]
+            type_index += 1
+        else:
+            # Default type when not specified
+            typename = "uint16"
+        value = interpret_register(registers, register_index, typename)
+        sys.stdout.write("{:>7}  {} : {}\n".format(value.address, value.value, value.typename))
+        register_index += value.register_count
+
+
+class Register(object):
+    def __init__(self, address, value):
+        self.address = address
+        self.value = int(value)
+
+
+def parse_register(line):
+    m = re.search(r"^(\S+)\s+(\S.*)$", line)
+    if not m:
+        raise Exception("failed to parse line as a register output: '" + line + "'")
+    return Register(m.group(1), m.group(2))
+
+
+class Value(object):
+    def __init__(self, address, value, typename, register_count):
+        self.address = address
+        self.value = value
+        self.typename = typename
+        self.register_count = register_count
+
+
+def interpret_register(registers, register_index, typename):
+    if typename == "uint16":
+        return Value(registers[register_index].address, registers[register_index].value, typename, 1)
+    elif typename == "int32":
+        packedbytes = struct.pack(">HH", registers[register_index].value, registers[register_index+1].value)
+        unpackedvalue = struct.unpack(">i", packedbytes)[0]
+        return Value(registers[register_index].address, unpackedvalue, typename, 2)
+    elif typename == "int64":
+        packedbytes = struct.pack(
+                ">HHHH",
+                registers[register_index].value,
+                registers[register_index + 1].value,
+                registers[register_index + 2].value,
+                registers[register_index + 3].value)
+        unpackedvalue = struct.unpack(">q", packedbytes)[0]
+        return Value(registers[register_index].address, unpackedvalue, typename, 4)
+    elif typename == "float32":
+        packedbytes = struct.pack(">HH", registers[register_index].value, registers[register_index+1].value)
+        unpackedvalue = struct.unpack(">f", packedbytes)[0]
+        return Value(registers[register_index].address, unpackedvalue, typename, 2)
+    else:
+        raise Exception("unsupported type: " + typename)
+
+
+if __name__ == '__main__':
+    main()
