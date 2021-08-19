@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+import argparse
+import dateutil.parser
+import os
+import re
+import sys
+
+
+def main():
+    parser = argparse.ArgumentParser(
+            description='Replace timestamps with a relative offset from ' +
+                'a base time.')
+
+    parser.add_argument('input', nargs='*', help='specify input file')
+    parser.add_argument('-o', '--output', help='specify output file')
+    parser.add_argument('-t', '--time', required=True, help='specify reference time')
+    #parser.add_argument('--quiet', action='store_true', help='quiet')
+    #parser.add_argument('--verbose', '-v', action='store_true', help='verbose output')
+
+    args = parser.parse_args()
+
+    options = { 'reftime': dateutil.parser.parse(args.time) }
+
+    if args.input:
+        for infile in args.input:
+            if args.output:
+                if len(args.input) > 1:
+                    sys.stderr.write('--output not supported with multiple input files')
+                    sys.exit(1)  # Exit with error code
+                outfile = args.output
+            else:
+                outfile = None
+            process_file(infile, outfile, options)
+    else:
+        process_file(None, args.output, options)
+
+
+def process_file(infile, outfile, options):
+    if not infile or infile == '-':
+        process_input_stream_to_file(sys.stdin, outfile, options)
+    else:
+        with open(infile, 'r') as instream:
+            process_input_stream_to_file(instream, outfile, options)
+
+
+def process_input_stream_to_file(instream, outfile, options):
+    if not outfile or outfile == '-':
+        process_stream(instream, sys.stdout, options)
+    else:
+        with open(outfile, 'w') as outstream:
+            process_stream(instream, outstream, options)
+
+
+def process_stream(instream, outstream, options):
+    for line in instream:
+        outstream.write(process_str(line, options))
+
+
+def process_str(s, options):
+    tokenpat = r'(\d{4}-\d{2}-\d{2}[ T]\d{2}:?\d{2}:\d{2}(?:[,.]\d{0,3})?)'
+    return re.sub(
+        tokenpat,
+        lambda m: format_timedelta(
+            dateutil.parser.parse(m.group(1)) - options['reftime']),
+        s)
+
+
+def format_timedelta(t):
+    return '%10.3f' % t.total_seconds()
+
+
+### Run the main program
+
+if __name__ == '__main__':
+    main()
+
+
+# vim: set ft=python et ts=4 sw=4:
