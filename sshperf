@@ -41,7 +41,8 @@ testspeed_download() {
     local size
     host="$1"
     size="$2"
-    t=$(sh -c "time -p ssh $host head -c $size /dev/zero 2>&1 | wc -c" 2>&1 | perl -ne '/real (.*)/ and print $1')
+    # NOTE: 'time' is a bashism, so be sure to use bash (on macOS, sh is bash)
+    t=$(bash -c "time -p ssh $host head -c $size /dev/zero 2>&1 | wc -c" 2>&1 | perl -ne '/real (.*)/ and print $1')
     printf "%s,%s\n" "$size" "$t"
 }
 
@@ -51,7 +52,8 @@ testspeed_upload() {
     local size
     host="$1"
     size="$2"
-    t=$(sh -c "time -p head -c $size /dev/zero | ssh $host wc -c 2>&1" 2>&1 | perl -ne '/real (.*)/ and print $1')
+    # NOTE: 'time' is a bashism, so be sure to use bash (on macOS, sh is bash)
+    t=$(bash -c "time -p head -c $size /dev/zero | ssh $host wc -c 2>&1" 2>&1 | perl -ne '/real (.*)/ and print $1')
     printf "%s,%s\n" "$size" "$t"
 }
 
