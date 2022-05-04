@@ -1,0 +1,78 @@
+#!/bin/sh
+
+sizes="
+            0
+        1_000
+    1_000_000
+   10_000_000
+"
+
+main() {
+    [ $# -eq 1 ] || usage
+    host="$1"
+
+    echo "========= performance test for host: $host ========="
+    echo
+    echo "=== latency ==="
+    echo
+    testping "$host"
+    echo
+    echo
+    echo "=== download throughput ==="
+    echo
+    printf "size (B),time (s)\n"
+    for size in $(echo "$sizes" | perl -pe 's/_//g'); do
+        testspeed_download "$host" "$size"
+    done
+    echo
+    echo
+    echo "=== upload throughput ==="
+    echo
+    printf "size (B),time (s)\n"
+    for size in $(echo "$sizes" | perl -pe 's/_//g'); do
+        testspeed_upload "$host" "$size"
+    done
+    echo
+}
+
+testspeed_download() {
+    # args: host size
+    local host
+    local size
+    host="$1"
+    size="$2"
+    t=$(sh -c "time -p ssh $host head -c $size /dev/zero 2>&1 | wc -c" 2>&1 | perl -ne '/real (.*)/ and print $1')
+    printf "%s,%s\n" "$size" "$t"
+}
+
+testspeed_upload() {
+    # args: host size
+    local host
+    local size
+    host="$1"
+    size="$2"
+    t=$(sh -c "time -p head -c $size /dev/zero | ssh $host wc -c 2>&1" 2>&1 | perl -ne '/real (.*)/ and print $1')
+    printf "%s,%s\n" "$size" "$t"
+}
+
+testping() {
+    # args: host size
+    local host
+    host="$1"
+    ping -c 30 -i 0.5 "$host" | perl -ne '/time=(\S+)/ and print "$1\n"'
+}
+
+usage() {
+    echo "Usage: $0 [user@]hostname"
+    echo ""
+    echo "Tests the performance of ssh connections to the host."
+    echo ""
+    exit 0
+}
+
+die() {
+    echo "ERROR: $1" >&2
+    exit 1
+}
+
+main "$@"
