@@ -58,13 +58,16 @@ def main():
 
     register_index = 0
     type_index = 0
+    default_typename = "uint16"
     while register_index < len(registers):
         if type_index < len(args.types):
             typename = args.types[type_index]
+            default_typename = typename
             type_index += 1
         else:
-            # Default type when not specified
-            typename = "uint16"
+            # Continue to use the last specified type for subsequent registers
+            # if we had fewer type names given than values to interpret.
+            typename = default_typename
         value = interpret_register(registers, register_index, typename)
         sys.stdout.write("{:>7}  {} : {}\n".format(value.address, value.value, value.typename))
         register_index += value.register_count
@@ -124,7 +127,12 @@ def interpret_register(registers, register_index, typename):
                 registers[register_index + 3].value)
         unpackedvalue = struct.unpack(">Q", packedbytes)[0]
         return Value(registers[register_index].address, unpackedvalue, typename, 4)
+    elif typename == "float32le":
+        packedbytes = struct.pack(">HH", registers[register_index+1].value, registers[register_index].value)
+        unpackedvalue = struct.unpack(">f", packedbytes)[0]
+        return Value(registers[register_index].address, unpackedvalue, typename, 2)
     elif typename == "float32":
+        require_registers(2, typename, registers, register_index)
         packedbytes = struct.pack(">HH", registers[register_index].value, registers[register_index+1].value)
         unpackedvalue = struct.unpack(">f", packedbytes)[0]
         return Value(registers[register_index].address, unpackedvalue, typename, 2)
@@ -139,6 +147,11 @@ def interpret_register(registers, register_index, typename):
         return Value(registers[register_index].address, unpackedvalue, typename, 4)
     else:
         raise Exception("unsupported type: " + typename)
+
+
+def require_registers(count, typename, registers, register_index):
+    if register_index + count > len(registers):
+        raise Exception("type %s requires %d registers of data" % (typename, count))
 
 
 if __name__ == '__main__':
