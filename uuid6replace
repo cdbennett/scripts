@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+
+import datetime
+import dateutil.parser
+import uuid
+import re
+import sys
+
+gregorian_epoch = dateutil.parser.parse("1582-10-15T00:00:00.000Z").timestamp()
+hundrednanos_per_ms = 10000
+ms_per_second = 1000
+
+
+def main():
+    uuid_pattern = re.compile(
+        "([0-9A-Fa-f]{8}-?[0-9A-Fa-f]{4}-?[0-9A-Fa-f]{4}-?[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})"
+    )
+    for line in sys.stdin:
+        sys.stdout.write(uuid_pattern.sub(uuid6_repl, line))
+
+
+def uuid6_repl(m):
+    return m.group(1) + " /* " + uuid6_to_time(m.group(1)).isoformat() + " */ "
+
+
+def uuid6_to_time(s):
+    u = uuid.UUID(s)
+    # In UUID6, we have the 60-bit timestamp in the first bytes, except the UUID
+    # version field (4 bits) in index 5 bits 7:4 we have to skip.
+    ut = (
+        (u.bytes[0] << 52)
+        + (u.bytes[1] << 44)
+        + (u.bytes[2] << 36)
+        + (u.bytes[3] << 28)
+        + (u.bytes[4] << 20)
+        + ((u.bytes[5] & 0x0F) << 12)
+        + (u.bytes[6] << 8)
+    )
+    seconds_in_gregorian_epoch = ut / hundrednanos_per_ms / ms_per_second
+    return datetime.datetime.utcfromtimestamp(
+        gregorian_epoch + seconds_in_gregorian_epoch
+    )
+
+
+main()
