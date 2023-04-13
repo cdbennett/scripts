@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+# Replace second/millisecond epoch time values with human-readable calendar
+# date/time values.
+#
+# Simple text search/replace, so it might identify some values as timestamps
+# that aren't, and are actually a number describing something else.
+
+import datetime
+import dateutil.parser
+import uuid
+import re
+import sys
+
+ms_per_second = 1000
+
+# Seconds epoch time: contemporary times have 10 digits.
+# Milliseconds epoch time: contemporary times have 13 digits.
+# example, seconds epoch time
+# 1262332800 = 2010-01-01
+# 2524636800 = 2050-01-01
+timestamp_pattern = re.compile("(?<!\d)(\d{9,13})(?!\d)")
+# former attempt: timestamp_pattern = re.compile("(?<!\d)(\d{10,13})(\D|$)")
+
+
+def main():
+
+    for line in sys.stdin:
+        sys.stdout.write(timestamp_pattern.sub(timestamp_sub, line))
+
+
+def timestamp_sub(m):
+    epochstr = m.group(1)
+    epochtime = int(epochstr)
+    if epochtime > 10_000_000_000:
+        # It appears to be milliseconds.
+        epoch_seconds = epochtime / 1000.0
+    else:
+        epoch_seconds = epochtime
+    try:
+        time_str = datetime.datetime.fromtimestamp(epoch_seconds).isoformat()
+    except ValueError:
+        time_str = "<error>"
+
+    return m.group(1) + " /* " + time_str + " */ "
+
+
+if __name__ == "__main__":
+    main()
