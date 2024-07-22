@@ -1,0 +1,21 @@
+#!/usr/bin/env rust-script
+//! Ensure given files have a trailing newline, as POSIX specifies for
+//! text files. Provide list of files as command-line arguments.
+//!
+//! This is a rust-script script.
+
+use std::env;
+use std::fs::read_to_string;
+
+fn main() {
+    let files: Vec<String> = env::args().skip(1).collect();
+    for filename in files.iter() {
+        let mut text: String =
+            read_to_string(filename).expect(&format!("unable to read {filename}"));
+        if !text.is_empty() && !text.ends_with("\n") {
+            println!("fixing missing trailing newline: {filename}");
+            text.push_str("\n");
+            std::fs::write(filename, text).expect(&format!("unable to write {filename}"));
+        }
+    }
+}
