@@ -50,6 +50,9 @@ main() {
                 shift
                 JOBS=$1
                 ;;
+            -v|--verbose)
+                OPTIONS="$OPTIONS -v"
+                ;;
             -*)
                 echo "ERROR: Unknown option $1"
                 exit 1
